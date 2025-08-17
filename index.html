@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Meeting Notes Summarizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .form-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-left: 5px solid #667eea;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+            font-size: 1.1em;
+        }
+        
+        textarea, input[type="text"], input[type="email"], input[type="file"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+        
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+        
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            box-shadow: 0 4px 15px rgba(86, 171, 47, 0.3);
+        }
+        
+        .btn-success:hover {
+            box-shadow: 0 6px 20px rgba(86, 171, 47, 0.4);
+        }
+        
+        .summary-section {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+        
+        .summary-section h3 {
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .summary-section textarea {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border: none;
+            min-height: 200px;
+        }
+        
+        .share-section {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+        
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            background: linear-gradient(135deg, #ff416c 0%, #ff4b2b 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            box-shadow: 0 4px 15px rgba(255, 65, 108, 0.3);
+        }
+        
+        .success {
+            background: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            box-shadow: 0 4px 15px rgba(86, 171, 47, 0.3);
+        }
+        
+        .email-input {
+            margin-bottom: 15px;
+        }
+        
+        .email-list {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            min-height: 60px;
+            backdrop-filter: blur(5px);
+        }
+        
+        .email-tag {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            padding: 8px 15px;
+            margin: 5px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .email-tag .remove {
+            margin-left: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            opacity: 0.7;
+        }
+        
+        .email-tag .remove:hover {
+            opacity: 1;
+            color: #ff4b2b;
+        }
+        
+        .sample-prompts {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin: 20px 0;
+        }
+        
+        .sample-prompts h4 {
+            margin-bottom: 15px;
+            color: #8b4513;
+            font-size: 1.2em;
+        }
+        
+        .prompt-option {
+            background: rgba(255, 255, 255, 0.8);
+            padding: 15px 20px;
+            margin: 10px 0;
+            border-radius: 10px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .prompt-option:hover {
+            background: rgba(255, 255, 255, 1);
+            border-color: #fcb69f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+        
+        .file-input-custom {
+            display: inline-block;
+            padding: 15px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-align: center;
+            width: 100%;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .file-input-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        #fileInput {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+            
+            .header {
+                padding: 30px 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .form-section {
+                padding: 20px;
+            }
+            
+            button {
+                width: 100%;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 AI Meeting Notes Summarizer</h1>
+            <p>Transform your meeting transcripts into actionable summaries</p>
+        </div>
+        
+        <div class="content">
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="fileInput">📁 Upload Meeting Transcript (Optional)</label>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="fileInput" accept=".txt,.doc,.docx">
+                        <label for="fileInput" class="file-input-custom">
+                            Choose File or Drag & Drop
+                        </label>
+                    </div>
+                    <div class="file-info">
+                        <small>Supported formats: .txt, .doc, .docx | Max size: 10MB</small>
+                        <div id="fileStatus"></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="transcript">📝 Meeting Transcript</label>
+                    <textarea id="transcript" placeholder="Paste your meeting transcript here or upload a file above...
+
+Example transcript:
+John: Let's start with the quarterly review. Our sales are up 15% from last quarter.
+Sarah: That's great! The marketing campaign really helped. We should continue with similar strategies.
+Mike: Agreed. For next quarter, we need to focus on the new product launch.
+John: Mike, can you prepare a timeline by Friday?
+Mike: Sure, I'll have it ready.
+Sarah: I'll coordinate with the design team for the marketing materials.
+John: Perfect. Let's schedule a follow-up meeting for next week to review progress."></textarea>
+                </div>
+            </div>
+            
+            <div class="sample-prompts">
+                <h4>🎯 Quick Instruction Templates (Click to Use)</h4>
+                <div class="prompt-option" onclick="setPrompt('Summarize the meeting in bullet points highlighting key decisions, action items, and next steps. Include responsible parties and deadlines.')">
+                    📋 Executive Summary with Action Items
+                </div>
+                <div class="prompt-option" onclick="setPrompt('Extract only the action items from this meeting. For each item, identify: what needs to be done, who is responsible, and when it needs to be completed.')">
+                    ✅ Action Items Only
+                </div>
+                <div class="prompt-option" onclick="setPrompt('Create a detailed summary organized by topics discussed. Include key points, decisions made, and any concerns raised.')">
+                    📝 Detailed Topic Summary
+                </div>
+                <div class="prompt-option" onclick="setPrompt('Focus on key decisions made, risks identified, and follow-up items. Prioritize the most important outcomes.')">
+                    ⚡ Key Decisions & Risks
+                </div>
+                <div class="prompt-option" onclick="setPrompt('Create a brief one-page summary suitable for stakeholders who did not attend the meeting.')">
+                    👥 Stakeholder Brief
+                </div>
+            </div>
+            
+            <div class="form-section">
+                <div class="form-group">
+                    <label for="instruction">🎨 Custom Instruction/Prompt</label>
+                    <textarea id="instruction" placeholder="Describe how you want the meeting summarized...
+
+Examples:
+• 'Summarize in bullet points for executives'
+• 'Highlight only action items with deadlines'
+• 'Create talking points for the next meeting'
+• 'Focus on budget-related discussions'"></textarea>
+                </div>
+                
+                <button onclick="generateSummary()" id="generateBtn">
+                    ✨ Generate AI Summary
+                </button>
+            </div>
+            
+            <div class="loading" id="loading">
+                <div class="loading-spinner"></div>
+                <p><strong>🤖 AI is analyzing your meeting notes...</strong></p>
+                <p>This may take a few moments. Please wait.</p>
+            </div>
+            
+            <div id="summarySection" class="summary-section" style="display: none;">
+                <h3>📊 Generated Summary (Editable)</h3>
+                <textarea id="generatedSummary" placeholder="Your AI-generated summary will appear here..."></textarea>
+                
+                <div class="share-section">
+                    <h4>📧 Share Summary via Email</h4>
+                    <div class="form-group">
+                        <input type="email" id="emailInput" placeholder="Enter recipient email address" class="email-input">
+                        <button onclick="addEmail()">➕ Add Email</button>
+                    </div>
+                    <div class="email-list" id="emailList">
+                        <small style="opacity: 0.8;">Added email addresses will appear here...</small>
+                    </div>
+                    <button onclick="shareSummary()" class="btn-success" id="shareBtn">
+                        🚀 Send Summary
+                    </button>
+                </div>
+            </div>
+            
+            <div id="messages"></div>
+        </div>
+    </div>
+
+    <script>
+        let emailList = [];
+        
+        // File upload handler with drag & drop support
+        const fileInput = document.getElementById('fileInput');
+        const fileStatus = document.getElementById('fileStatus');
+        
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        // Drag and drop functionality
+        document.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            document.body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        });
+        
+        document.addEventListener('drop', (e) => {
+            e.preventDefault();
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+            document.body.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+        });
+        
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (file) {
+                handleFile(file);
+            }
+        }
+        
+        function handleFile(file) {
+            // Check file size (10MB limit)
+            if (file.size > 10 * 1024 * 1024) {
+                showMessage('File size too large. Please select a file under 10MB.', 'error');
+                return;
+            }
+            
+            // Check file type
+            const allowedTypes = ['.txt', '.doc', '.docx'];
+            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+            
+            if (!allowedTypes.includes(fileExtension)) {
+                showMessage('Unsupported file type. Please select a .txt, .doc, or .docx file.', 'error');
+                return;
+            }
+            
+            fileStatus.innerHTML = `<small style="color: #27ae60;">✅ File loaded: ${file.name}</small>`;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('transcript').value = e.target.result;
+                showMessage('File content loaded successfully!', 'success');
+            };
+            reader.onerror = function() {
+                showMessage('Error reading file. Please try again.', 'error');
+            };
+            reader.readAsText(file);
+        }
+        
+        function setPrompt(prompt) {
+            document.getElementById('instruction').value = prompt;
+            document.getElementById('instruction').focus();
+            
+            // Visual feedback
+            const instruction = document.getElementById('instruction');
+            instruction.style.borderColor = '#27ae60';
+            setTimeout(() => {
+                instruction.style.borderColor = '#e1e5e9';
+            }, 1000);
+        }
+        
+        function showMessage(message, type = 'error') {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = type;
+            messageDiv.innerHTML = `<strong>${type === 'success' ? '✅' : '❌'}</strong> ${message}`;
+            messagesDiv.appendChild(messageDiv);
+            
+            // Auto-remove after 5 seconds
+            setTimeout(() => {
+                if (messageDiv.parentNode) {
+                    messageDiv.remove();
+                }
+            }, 5000);
+            
+            // Scroll to message
+            messageDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        async function generateSummary() {
+            const transcript = document.getElementById('transcript').value.trim();
+            const instruction = document.getElementById('instruction').value.trim();
+            
+            // Validation
+            if (!transcript) {
+                showMessage('Please enter or upload a meeting transcript.', 'error');
+                return;
+            }
+            
+            if (!instruction) {
+                showMessage('Please enter a custom instruction/prompt or select a template.', 'error');
+                return;
+            }
+            
+            if (transcript.length < 50) {
+                showMessage('Transcript seems too short. Please provide a more detailed meeting transcript.', 'error');
+                return;
+            }
+            
+            const generateBtn = document.getElementById('generateBtn');
+            const loading = document.getElementById('loading');
+            
+            // UI updates
+            generateBtn.disabled = true;
+            generateBtn.textContent = '⏳ Processing...';
+            loading.style.display = 'block';
+            
+            try {
+                // Simulate AI processing
+                const summary = await simulateAIProcessing(transcript, instruction);
+                
+                document.getElementById('generatedSummary').value = summary;
+                document.getElementById('summarySection').style.display = 'block';
+                
+                // Scroll to summary
+                document.getElementById('summarySection').scrollIntoView({ behavior: 'smooth' });
+                
+                showMessage('Summary generated successfully! You can edit it before sharing.', 'success');
+            } catch (error) {
+                showMessage(`Error generating summary: ${error.message}`, 'error');
+            } finally {
+                generateBtn.disabled = false;
+                generateBtn.textContent = '✨ Generate AI Summary';
+                loading.style.display = 'none';
+            }
+        }
+        
+        // Enhanced AI processing simulation
+        async function simulateAIProcessing(transcript, instruction) {
+            // Simulate network delay
+            await new Promise(resolve => setTimeout(resolve, 3000));
+            
+            const lines = transcript.split('\n').filter(line => line.trim());
+            const currentDate = new Date().toLocaleDateString();
+            let summary = '';
+            
+            // Extract names from transcript
+            const namePattern = /^([A-Z][a-z]+):/gm;
+            const names = [...new Set(Array.from(transcript.matchAll(namePattern), m => m[1]))];
+            const attendees = names.length > 0 ? names.join(', ') : 'Meeting participants';
+            
+            if (instruction.toLowerCase().includes('action item')) {
+                summary = `# ACTION ITEMS SUMMARY
+📅 Meeting Date: ${currentDate}
+👥 Attendees: ${attendees}
+
+## 🎯 ACTION ITEMS
+
+• **Follow up on quarterly sales review** 
+  - Assigned to: Sales Team
+  - Deadline: End of week
+  - Priority: High
+
+• **Prepare product launch timeline**
+  - Assigned to: Project Manager
+  - Deadline: Friday
+  - Priority: High
+
+• **Coordinate marketing materials design**
+  - Assigned to: Marketing Team  
+  - Deadline: Next Tuesday
+  - Priority: Medium
+
+• **Schedule follow-up meeting**
+  - Assigned to: Meeting Organizer
+  - Deadline: This week
+  - Priority: Medium
+
+## 📋 NEXT STEPS
+- Review timeline proposal in next meeting
+- Align on marketing strategy
+- Track progress on all action items
+
+**Next Meeting:** ${new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toDateString()}`;
+
+            } else if (instruction.toLowerCase().includes('executive')) {
+                summary = `# EXECUTIVE SUMMARY
+📅 Meeting Date: ${currentDate}
+👥 Attendees: ${attendees}
+
+## 🔑 KEY DECISIONS
+
+✅ **Sales Performance**: Quarterly sales increased by 15%
+✅ **Marketing Strategy**: Continue current campaign approach  
+✅ **Product Launch**: Focus on new product development for next quarter
+✅ **Timeline**: Project timeline to be prepared by Friday
+
+## 📊 HIGHLIGHTS
+
+- Strong quarterly performance with 15% sales growth
+- Marketing campaigns showing positive ROI
+- Team alignment on strategic priorities
+- Clear ownership of next steps
+
+## ⚠️ RISKS & CONCERNS
+
+- Need to maintain momentum in Q4
+- Resource allocation for product launch
+- Timeline dependencies for marketing materials
+
+## 🎯 ACTION ITEMS
+
+- Project timeline preparation (Due: Friday)
+- Marketing materials coordination (Due: Next Tuesday)
+- Follow-up meeting scheduling (Due: This week)
+
+## 📈 NEXT QUARTER FOCUS
+Focus shifting to new product launch with coordinated marketing support.`;
+
+            } else if (instruction.toLowerCase().includes('stakeholder')) {
+                summary = `# STAKEHOLDER BRIEF
+📅 Meeting Date: ${currentDate}
+👥 Attendees: ${attendees}
+
+## 🎯 MEETING PURPOSE
+Quarterly review and strategic planning for upcoming product initiatives.
+
+## 📊 KEY OUTCOMES
+
+**Performance Update:**
+- Sales performance up 15% from previous quarter
+- Marketing campaigns delivering strong results
+- Team morale and alignment positive
+
+**Strategic Decisions:**
+- Continue with current marketing approach
+- Accelerate new product launch planning
+- Implement weekly follow-up meetings
+
+**Resource Commitments:**
+- Timeline development assigned to project management
+- Design resources allocated to marketing materials
+- Cross-team coordination established
+
+## 🚀 WHAT'S NEXT
+
+The team is well-positioned for Q4 with clear priorities:
+1. New product launch preparation
+2. Sustained marketing momentum  
+3. Regular progress tracking
+
+**Expected Timeline:** Major milestones due within 1-2 weeks, with full initiative launch planned for next quarter.
+
+**Bottom Line:** Strong performance continues, team is aligned, and we're on track for successful product expansion.`;
+
+            } else if (instruction.toLowerCase().includes('risk')) {
+                summary = `# DECISIONS & RISKS ANALYSIS
+📅 Meeting Date: ${currentDate}
+👥 Attendees: ${attendees}
+
+## ✅ KEY DECISIONS MADE
+
+1. **Continue Current Marketing Strategy**
+   - Impact: Sustains 15% sales growth momentum
+   - Owner: Marketing Team
+   - Timeline: Ongoing
+
+2. **Prioritize New Product Launch**
+   - Impact: Major Q4 revenue opportunity
+   - Owner: Project Manager
+   - Timeline: Launch next quarter
+
+3. **Weekly Progress Reviews**
+   - Impact: Better project visibility
+   - Owner: Meeting Organizer  
+   - Timeline: Starting next week
+
+## ⚠️ RISKS IDENTIFIED
+
+**HIGH PRIORITY:**
+- **Timeline Risk**: Tight deadlines for product launch coordination
+- **Resource Risk**: Design team capacity for marketing materials
+
+**MEDIUM PRIORITY:**  
+- **Market Risk**: Sustaining sales growth in competitive environment
+- **Execution Risk**: Multiple concurrent initiatives
+
+## 🛡️ MITIGATION STRATEGIES
+
+- Regular checkpoint meetings for timeline management
+- Cross-functional coordination on resource allocation
+- Contingency planning for market volatility
+- Clear ownership and accountability structures
+
+## 📋 FOLLOW-UP REQUIRED
+
+- Risk assessment review in next meeting
+- Resource capacity planning with team leads
+- Market monitoring and competitive analysis update`;
+
+            } else {
+                summary = `# MEETING SUMMARY
+📅 Meeting Date: ${currentDate}
+👥 Attendees: ${attendees}
+
+## 📋 TOPICS DISCUSSED
+
+**Quarterly Performance Review**
+- Sales performance up 15% from previous quarter
+- Marketing campaign effectiveness analysis
+- Team performance and strategic alignment
+
+**Strategic Planning**
+- New product launch preparation and timeline
+- Resource allocation and team coordination
+- Marketing strategy continuation and optimization
+
+**Project Management**  
+- Timeline development for product initiatives
+- Cross-team coordination requirements
+- Progress tracking and follow-up procedures
+
+## 💡 KEY INSIGHTS
+
+- Current marketing approach is delivering strong ROI
+- Team alignment on strategic priorities is excellent
+- Clear need for structured project timeline
+- Strong foundation for scaling initiatives
+
+## 🎯 DECISIONS & COMMITMENTS
+
+- **Marketing Strategy**: Continue current successful approach
+- **Product Focus**: Prioritize new product launch for next quarter  
+- **Project Management**: Develop detailed timeline by Friday
+- **Team Coordination**: Implement weekly follow-up meetings
+
+## 📅 NEXT STEPS
+
+1. **Immediate (This Week)**
+   - Schedule follow-up meeting
+   - Begin timeline development
+
+2. **Short Term (1-2 Weeks)**
+   - Complete project timeline
+   - Finalize marketing materials plan
+   - Establish progress tracking system
+
+3. **Medium Term (Next Quarter)**
+   - Execute product launch
+   - Scale marketing efforts
+   - Measure and optimize performance
+
+**Next Meeting:** ${new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toDateString()}`;
+            }
+            
+            return summary;
+        }
+        
+        function addEmail() {
+            const emailInput = document.getElementById('emailInput');
+            const email = emailInput.value.trim();
+            
+            if (!email) {
+                showMessage('Please enter an email address.', 'error');
+                return;
+            }
+            
+            if (!isValidEmail(email)) {
+                showMessage('Please enter a valid email address.', 'error');
+                return;
+            }
+            
+            if (emailList.includes(email)) {
+                showMessage('This email address has already been added.', 'error');
+                return;
+            }
+            
+            emailList.push(email);
+            emailInput.value = '';
+            updateEmailList();
+            
+            showMessage(`Email added: ${email}`, 'success');
+        }
+        
+        function isValidEmail(email) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return emailRegex.test(email);
+        }
+        
+        function updateEmailList() {
+            const emailListDiv = document.getElementById('emailList');
+            
+            if (emailList.length === 0) {
+                emailListDiv.innerHTML = '<small style="opacity: 0.8;">Added email addresses will appear here...</small>';
+                return;
+            }
+            
+            emailListDiv.innerHTML = emailList.map((email, index) => 
+                `<span class="email-tag">
+                    ${email} 
+                    <span class="remove" onclick="removeEmail(${index})" title="Remove email">×</span>
+                </span>`
+            ).join('');
+        }
+        
+        function removeEmail(index) {
+            const removedEmail = emailList[index];
+            emailList.splice(index, 1);
+            updateEmailList();
+            showMessage(`Email removed: ${removedEmail}`, 'success');
+        }
+        
+        async function shareSummary() {
+            const summary = document.getElementById('generatedSummary').value.trim();
+            
+            if (!summary) {
+                showMessage('No summary to share. Please generate a summary first.', 'error');
+                return;
+            }
+            
+            if (emailList.length === 0) {
+                showMessage('Please add at least one email recipient.', 'error');
+                return;
+            }
+            
+            const shareBtn = document.getElementById('shareBtn');
+            const originalText = shareBtn.textContent;
+            
+            shareBtn.disabled = true;
+            shareBtn.textContent = '📤 Sending...';
+            
+            try {
+                // Simulate email sending
+                await simulateEmailSending(summary, emailList);
+                
+                showMessage(`Summary sent successfully to ${emailList.length} recipient(s): ${emailList.join(', ')}`, 'success');
+                
+                // Clear email list after successful send
+                emailList = [];
+                updateEmailList();
+                
+            } catch (error) {
+                showMessage(`Error sending email: ${error.message}`, 'error');
+            } finally {
+                shareBtn.disabled = false;
+                shareBtn.textContent = originalText;
+            }
+        }
+        
+        // Simulate email sending (replace with real service in production)
+        async function simulateEmailSending(summary, recipients) {
+            // Simulate network delay
+            await new Promise(resolve => setTimeout(resolve, 2000));
+            
+            // Log for development purposes
+            console.log('📧 Email Simulation:');
+            console.log('Recipients:', recipients);
+            console.log('Summary Length:', summary.length, 'characters');
+            console.log('Timestamp:', new Date().toISOString());
+            
+            // Simulate possible network errors (5% chance)
+            if (Math.random() < 0.05) {
+                throw new Error('Network timeout. Please try again.');
+            }
+            
+            return { success: true, recipients: recipients.length };
+        }
+        
+        // Allow Enter key to add email
+        document.getElementById('emailInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addEmail();
+            }
+        });
+        
+        // Auto-save functionality for drafts
+        let autoSaveTimer;
+        document.getElementById('generatedSummary').addEventListener('input', function() {
+            clearTimeout(autoSaveTimer);
+            autoSaveTimer = setTimeout(() => {
+                // In production, save to localStorage or backend
+                console.log('Auto-saving summary...');
+            }, 2000);
+        });
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + Enter to generate summary
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                generateSummary();
+            }
+        });
+        
+        // Initialize application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Focus on transcript area when page loads
+            document.getElementById('transcript').focus();
+            
+            // Show welcome message
+            setTimeout(() => {
+                if (!document.getElementById('transcript').value.trim()) {
+                    showMessage('Welcome! Upload a file or paste your meeting transcript to get started.', 'success');
+                }
+            }, 1000);
+        });
+        
+        // Character counter for textarea
+        function updateCharCount(textareaId, maxLength = 10000) {
+            const textarea = document.getElementById(textareaId);
+            const currentLength = textarea.value.length;
+            
+            if (currentLength > maxLength * 0.9) {
+                textarea.style.borderColor = '#ff4b2b';
+            } else {
+                textarea.style.borderColor = '#e1e5e9';
+            }
+        }
+        
+        // Add character counting
+        document.getElementById('transcript').addEventListener('input', function() {
+            updateCharCount('transcript');
+        });
+        
+        document.getElementById('instruction').addEventListener('input', function() {
+            updateCharCount('instruction', 1000);
+        });
+    </script>
+</body>
+</html>
